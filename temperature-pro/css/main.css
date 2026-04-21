@@ -1,0 +1,296 @@
+/* --- CSS Architecture: Cascade Layers --- */
+@layer reset, tokens, base, layout, components, utilities;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; padding: 0; font: inherit; }
+  
+  html {
+    color-scheme: light dark; /* Enables light-dark() and system dark mode */
+    -webkit-font-smoothing: antialiased;
+  }
+  
+  body {
+    min-height: 100dvh; /* Modern dynamic viewport unit */
+    line-height: 1.5;
+  }
+  
+  input, select, button { margin: 0; }
+  select { appearance: none; background-color: transparent; border: none; }
+}
+
+@layer tokens {
+  :root {
+    /* -- Typography -- */
+    --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    --text-base: clamp(1rem, 0.9rem + 0.5vw, 1.125rem); /* Fluid typography */
+    --text-lg: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
+    --text-xl: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
+
+    /* -- OKLCH Colors (Perceptually Uniform) -- */
+    --brand-hue: 250; /* Base blue hue */
+    --color-primary: oklch(60% 0.20 var(--brand-hue));
+    --color-primary-hover: oklch(55% 0.22 var(--brand-hue));
+    
+    
+    /* Semantic Surfaces (Semantic Dark Mode) */
+    --color-bg: light-dark(oklch(97% 0.01 var(--brand-hue)), oklch(12% 0.02 var(--brand-hue)));
+    --color-surface: light-dark(oklch(100% 0 0), oklch(18% 0.02 var(--brand-hue)));
+    --color-text: light-dark(oklch(20% 0.01 var(--brand-hue)), oklch(95% 0.01 var(--brand-hue)));
+    --color-text-muted: light-dark(oklch(50% 0.01 var(--brand-hue)), oklch(75% 0.02 var(--brand-hue)));
+    --color-border: light-dark(oklch(90% 0.01 var(--brand-hue)), oklch(25% 0.02 var(--brand-hue)));
+    --color-error: oklch(65% 0.20 25); /* Red for errors */
+
+    /* Temperature Hue Range (Blue for cold, Red for hot) */
+    --hue-cold: 230; /* Blue */
+    --hue-hot: 20;  /* Orange/Red */
+    /* Dynamic property controlled by JS */
+    --dynamic-temp-hue: var(--hue-cold); 
+    --color-dynamic-accent: oklch(70% 0.15 var(--dynamic-temp-hue));
+
+    /* -- Spacing & Radius -- */
+    --space-xs: clamp(0.5rem, 0.4rem + 0.5vw, 0.75rem);
+    --space-m: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+    --space-l: clamp(1.5rem, 1.3rem + 1.5vw, 2.5rem);
+    --radius-m: 0.75rem;
+    --radius-s: 0.375rem;
+  }
+}
+
+@layer base {
+  body {
+    font-family: var(--font-family);
+    font-size: var(--text-base);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    padding: var(--space-m);
+  }
+
+  h1 { font-size: var(--text-xl); font-weight: 800; }
+  h2 { font-size: var(--text-lg); font-weight: 700; color: var(--color-text-muted); }
+
+  /* Accessibility: Visible Focus Ring */
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+}
+
+@layer layout {
+  .app-container {
+    max-width: 60rem;
+    margin-inline: auto; /* Modern logical property */
+    display: grid;
+    gap: var(--space-l);
+    padding-block: var(--space-l);
+  }
+
+  .app-header {
+    text-align: center;
+    .accent { color: var(--color-primary); }
+    .tagline { color: var(--color-text-muted); font-size: 0.9em; }
+  }
+}
+
+@layer components {
+  /* Common Card Style */
+  .converter-card, .history-card {
+    background: var(--color-surface);
+    padding: var(--space-l);
+    border-radius: var(--radius-m);
+    border: 1px solid var(--color-border);
+    /* Container Query Enablement */
+    container-type: inline-size; 
+  }
+
+  /* --- Converter Card Logic --- */
+  .converter-card {
+    display: grid;
+    gap: var(--space-l);
+    transition: border-color 0.4s ease;
+    border-color: var(--color-dynamic-accent); /* JS-driven accent border */
+  }
+
+  .converter-inputs {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  /* Responsive Layout with Container Queries */
+  @container (inline-size > 500px) {
+    .converter-inputs {
+      grid-template-columns: 1fr 1fr;
+      align-items: end;
+    }
+  }
+
+  .field-group, .controls-group {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  label {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  /* Form Elements */
+  input[type="number"], select {
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: var(--radius-s);
+    border: 2px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    transition: border-color 0.2s ease;
+
+    &:hover { border-color: var(--color-primary); }
+    &:focus { border-color: var(--color-primary); outline: none;}
+  }
+
+  .controls-group {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    .to-separator { 
+      font-weight: 600; 
+      color: var(--color-text-muted); 
+      padding-top: var(--space-m);
+    }
+  }
+
+  /* Custom Select Arrow with CSS */
+  .select-wrapper {
+    position: relative;
+    &::after {
+      content: '▼';
+      font-size: 0.7em;
+      position: absolute;
+      inset-inline-end: 1rem;
+      inset-block-start: 50%;
+      translate: 0 -20%;
+      pointer-events: none;
+      color: var(--color-text-muted);
+    }
+  }
+
+  /* Result Area */
+  .converter-result {
+    text-align: center;
+    padding: var(--space-m);
+    background-color: oklch(from var(--color-dynamic-accent) calc(l + 0.1) c h / 0.1);
+    border-radius: var(--radius-s);
+    
+    .result-display {
+      display: block;
+      font-size: var(--text-xl);
+      font-weight: 800;
+      color: var(--color-dynamic-accent);
+      transition: color 0.4s ease;
+    }
+  }
+
+  /* Comparison Visual */
+  .comparison-scale {
+    .scale-bar {
+      height: 0.5rem;
+      background: linear-gradient(to right, oklch(70% 0.15 var(--hue-cold)), oklch(70% 0.15 var(--hue-hot)));
+      border-radius: var(--radius-s);
+      position: relative;
+      overflow: hidden;
+    }
+    .scale-indicator {
+      position: absolute;
+      height: 100%;
+      width: 2px;
+      background-color: var(--color-dynamic-accent);
+      box-shadow: 0 0 5px var(--color-dynamic-accent);
+      border-radius: 1px;
+      inset-inline-start: 0%; /* JS controlled */
+      transition: inset-inline-start 0.4s ease, background-color 0.4s ease;
+    }
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      margin-top: 0.25rem;
+    }
+  }
+
+  /* Validation */
+  .validation-message {
+    color: var(--color-error);
+    font-size: 0.8rem;
+    margin-top: -0.5rem;
+  }
+
+  /* --- History Card --- */
+  .history-card {
+    h2 { margin-bottom: var(--space-m); }
+  }
+
+  .history-list {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: var(--space-m);
+
+    li {
+      padding: 0.75rem;
+      background-color: oklch(from var(--color-border) calc(l - 0.05) c h);
+      border-radius: var(--radius-s);
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      color: var(--color-text);
+
+      &.history-empty {
+        background: transparent;
+        color: var(--color-text-muted);
+        font-style: italic;
+        justify-content: center;
+      }
+    }
+  }
+
+  /* Buttons */
+  button {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-s);
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s ease;
+  }
+
+  .btn-secondary {
+    background-color: var(--color-border);
+    color: var(--color-text);
+    &:hover { background-color: light-dark(oklch(85% 0.01 var(--brand-hue)), oklch(30% 0.02 var(--brand-hue))); }
+  }
+}
+
+@layer utilities {
+  .visually-hidden {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px;
+  }
+
+  /* Accessible Skip Link */
+  .skip-link {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% -100%;
+    background: var(--color-primary);
+    color: white;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    border-radius: 0 0 var(--radius-s) var(--radius-s);
+    z-index: 100;
+    transition: translate 0.2s ease;
+    &:focus { translate: -50% 0; }
+  }
+}
